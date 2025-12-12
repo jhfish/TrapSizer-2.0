@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --spirax-blue: #002855;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background-color: var(--spirax-blue);
+  color: white;
+}
+
+* {
+  box-sizing: border-box;
+}

@@ -1,0 +1,9 @@
+{
+  "name": "Snap-5",
+  "short_name": "Snap5",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#002855",
+  "theme_color": "#002855",
+  "page_config": {}
+}
