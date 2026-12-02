@@ -171,9 +171,10 @@ export default function SelectionChart({
   const dx = hasPoint ? fx(pressure) : 0;
   const dy = hasPoint ? fy(required) : 0;
   const dyLoad = hasPoint ? fy(load) : 0;
-  const safetyFactor = Number((1 / marginFactor).toFixed(2));
+  const safetyFactor = Number((1 / marginFactor).toFixed(3));
+  const safetyPct = Math.round((1 - 1 / marginFactor) * 100);
   const dotLabel1 = `${formatValue(pressure * kx)} ${pUnit} · ${formatValue(required * ky)} ${cUnit}`;
-  const dotLabel2 = `load ${formatValue(load * ky)} ÷ ${safetyFactor} safety factor`;
+  const dotLabel2 = `load ${formatValue(load * ky)} incl. ${safetyPct}% safety factor`;
   const labelLeft = dx > MARGIN.left + iw - 190;
   // Design-point label box, kept clear of zone labels.
   const dotBox = useMemo(() => {
@@ -565,10 +566,10 @@ export default function SelectionChart({
         )}
         {marginFactor !== 1 && (
           <p className="text-xs text-gray-700">
-            <span className="font-semibold">Safety factor included:</span> each trap&apos;s rated capacity is
-            multiplied by {safetyFactor} before it is compared with the load, so the red dot is plotted at
-            load ÷ {safetyFactor} ({formatValue(load * ky)} → {formatValue(required * ky)} {cUnit}). The hollow
-            dot marks the load as entered. The results table applies the same factor.
+            <span className="font-semibold">{safetyPct}% safety factor included:</span> each trap&apos;s rated
+            capacity is reduced by {safetyPct}% (× {safetyFactor}) before it is compared with the load, so the red
+            dot is plotted at load ÷ {safetyFactor} ({formatValue(load * ky)} → {formatValue(required * ky)}{" "}
+            {cUnit}). The hollow dot marks the load as entered. The results table applies the same factor.
           </p>
         )}
         {noData.length > 0 && (

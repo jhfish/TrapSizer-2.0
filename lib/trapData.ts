@@ -19,7 +19,7 @@ export interface TrapRecord {
 }
 
 /** Capacities are reduced by this percentage before comparing with the load. */
-export const CONSERVATIVE_PERCENTAGE = 10;
+export const CONSERVATIVE_PERCENTAGE = 5;
 
 const splitList = (v: unknown): string[] =>
   v ? String(v).split(",").map((s) => s.trim()).filter(Boolean) : [];
