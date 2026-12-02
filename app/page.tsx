@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Header from "@/components/Header";
 import InputPanel from "@/components/InputPanel";
 import ResultsTable from "@/components/ResultsTable";
+import SelectionChart, { ChartTrapData } from "@/components/SelectionChart";
 import { UnitSystem } from "@/lib/unitConversions";
 
 export default function Home() {
@@ -16,6 +17,11 @@ export default function Home() {
   const [selectedConnectionTypes, setSelectedConnectionTypes] = useState<string[]>([]);
   const [selectedFilters, setSelectedFilters] = useState<string[]>([]);
   const [results, setResults] = useState<any[]>([]);
+  const [chartTraps, setChartTraps] = useState<ChartTrapData[]>([]);
+  const [marginFactor, setMarginFactor] = useState<number>(1);
+  // Only the latest request may update state, so the chart and table never
+  // show results from different inputs.
+  const requestSeq = useRef(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unitSystem, setUnitSystem] = useState<UnitSystem>('imperial');
@@ -51,6 +57,7 @@ export default function Home() {
   };
 
   const fetchResults = async () => {
+    const seq = ++requestSeq.current;
     setLoading(true);
     setError(null);
     
@@ -77,19 +84,24 @@ export default function Home() {
       }
 
       const data = await response.json();
+      if (seq !== requestSeq.current) return;
       setResults(data.results || []);
+      setChartTraps(data.chartTraps || []);
+      setMarginFactor(data.marginFactor || 1);
     } catch (err) {
+      if (seq !== requestSeq.current) return;
       setError(err instanceof Error ? err.message : "An error occurred");
       setResults([]);
+      setChartTraps([]);
     } finally {
-      setLoading(false);
+      if (seq === requestSeq.current) setLoading(false);
     }
   };
 
   return (
     <div className="min-h-screen flex flex-col">
       <Header onReset={handleReset} />
-      <main className="flex-1 flex">
+      <main className="flex-1 flex flex-col md:flex-row min-w-0">
         <InputPanel
           pressure={pressure}
           setPressure={setPressure}
@@ -110,12 +122,24 @@ export default function Home() {
           unitSystem={unitSystem}
           onUnitToggle={handleUnitToggle}
         />
-        <ResultsTable 
-          results={results} 
-          loading={loading} 
-          error={error}
-          unitSystem={unitSystem}
-        />
+        <div className="flex-1 flex flex-col min-w-0">
+          <div className="px-2 pt-3 sm:px-8 sm:pt-8">
+            <SelectionChart
+              traps={chartTraps}
+              resultNames={results.map((r) => r["Steam Trap"])}
+              pressure={pressure}
+              load={capacity}
+              marginFactor={marginFactor}
+              unitSystem={unitSystem}
+            />
+          </div>
+          <ResultsTable
+            results={results}
+            loading={loading}
+            error={error}
+            unitSystem={unitSystem}
+          />
+        </div>
       </main>
     </div>
   );

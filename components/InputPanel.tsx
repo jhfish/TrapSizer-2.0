@@ -25,7 +25,8 @@ interface InputPanelProps {
 
 const TYPE_OPTIONS = ["Float & Thermostatic", "Thermodynamic", "Thermostatic", "Inverted Bucket", "Bimetallic"];
 const SIZE_OPTIONS = ['0.375"', '0.5"', '0.75"', '1"', '1.5"', '2"', '2.5"', '3"', '4"'];
-const MATERIAL_OPTIONS = ["Carbon Steel", "Stainless Steel", "Alloy Steel", "Cast Iron"];
+// Cast iron bodies are excluded (see lib/trapFamilies.ts), so no Cast Iron option.
+const MATERIAL_OPTIONS = ["Carbon Steel", "Stainless Steel", "Alloy Steel"];
 const CONNECTION_TYPE_OPTIONS = ["THD", "SW", "ANSI 150", "ANSI 300", "ANSI 600", "ANSI 900", "ANSI 1500"];
 const FILTER_OPTIONS = ["Universal Trap", "Integral Strainer", "Blowdown", "Manufacturing Location", "Orientation"];
 
@@ -71,7 +72,7 @@ export default function InputPanel({
   };
 
   return (
-    <div className="w-64 bg-gray-800 p-6 overflow-y-auto max-h-screen">
+    <div className="w-full md:w-64 md:shrink-0 bg-gray-800 p-6 overflow-y-auto md:max-h-screen">
       <div className="mb-6">
         <h2 className="text-2xl font-bold mb-3">USER INPUTS</h2>
         <div className="flex flex-col items-center gap-2">

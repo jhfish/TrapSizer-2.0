@@ -68,7 +68,7 @@ export default function ResultsTable({ results, loading, error, unitSystem }: Re
   };
   if (loading) {
     return (
-      <div className="flex-1 p-8 overflow-auto">
+      <div className="flex-1 p-2 sm:p-8 overflow-auto">
         <p className="text-center text-lg">Loading results...</p>
       </div>
     );
@@ -76,7 +76,7 @@ export default function ResultsTable({ results, loading, error, unitSystem }: Re
 
   if (error) {
     return (
-      <div className="flex-1 p-8 overflow-auto">
+      <div className="flex-1 p-2 sm:p-8 overflow-auto">
         <p className="text-center text-lg text-red-400">Error: {error}</p>
       </div>
     );
@@ -84,7 +84,7 @@ export default function ResultsTable({ results, loading, error, unitSystem }: Re
 
   if (results.length === 0) {
     return (
-      <div className="flex-1 p-8 overflow-auto">
+      <div className="flex-1 p-2 sm:p-8 overflow-auto">
         <p className="text-red-400 italic text-center text-lg">
           No traps meet the current process conditions.
         </p>
@@ -93,7 +93,7 @@ export default function ResultsTable({ results, loading, error, unitSystem }: Re
   }
 
   return (
-    <div className="flex-1 p-8 overflow-auto">
+    <div className="flex-1 p-2 sm:p-8 overflow-auto">
       <div className="overflow-x-auto">
         <table className="w-full border-collapse bg-white text-black">
           <thead>
