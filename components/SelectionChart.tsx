@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { CONVERSIONS, UnitSystem, getCapacityUnit } from "@/lib/unitConversions";
 import { Family, ZoneTrap, buildFamilies, edgesAt, familyCovers } from "@/lib/selectionZones";
-import { TI_SHEET_OVERRIDES, TRAP_IMAGES } from "@/lib/trapImages";
+import { TRAP_IMAGES } from "@/lib/trapImages";
 
 export interface ChartTrapData extends ZoneTrap {
   maxPressure: number;
@@ -583,7 +583,7 @@ export default function SelectionChart({
           {[...ordered].reverse().map((f) => {
             const src = TRAP_IMAGES[f.name];
             const lit = !hasPoint || covering.has(f.name);
-            const ti = TI_SHEET_OVERRIDES[f.name] ?? (traps.find((t) => t.family === f.name)?.tiSheet || "");
+            const ti = traps.find((t) => t.family === f.name)?.tiSheet || "";
             const card = (
               <>
                 <div className="h-16 w-24 flex items-center justify-center bg-white">

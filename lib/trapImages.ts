@@ -1,7 +1,5 @@
 // Generated from page 1 of each family's TI sheet (PyMuPDF: words redacted,
 // illustration clip rendered at 220 dpi, downscaled to ≤320×220 greyscale PNG).
-// No image for SMC32 / SMC32Y, FTB, FT-15 – FT-200, FTI and IBV: their TI links
-// in SNAP5-binary-v1.8.csv return 404.
 export const TRAP_IMAGES: Record<string, string> = {
   "UTD52L / LHP": "/trap-images/utd52l-lhp.png",
   "UTD52H": "/trap-images/utd52l-lhp.png",
@@ -32,10 +30,9 @@ export const TRAP_IMAGES: Record<string, string> = {
   "FTC23": "/trap-images/fts23.png",
   "FT46": "/trap-images/ft46.png",
   "FTS14": "/trap-images/fts14.png",
-};
-
-/** TI links that are broken in SNAP5-binary-v1.8.csv, keyed by family. */
-export const TI_SHEET_OVERRIDES: Record<string, string> = {
-  TD62M: "https://content.spiraxsarco.com/-/media/spiraxsarco/international/documents/en/ti/td62lm-ti-p068-08-en.ashx",
-  HP45: "https://content.spiraxsarco.com/-/media/spiraxsarco/international/documents/en/ti/hp45-ti-p623-02-en.ashx",
+  "SMC32 / SMC32Y": "/trap-images/smc32-smc32y.png",
+  "FTB": "/trap-images/ftb.png",
+  "FT-15 – FT-200": "/trap-images/ft-15-ft-200.png",
+  "FTI": "/trap-images/fti.png",
+  "IBV": "/trap-images/ibv.png",
 };
