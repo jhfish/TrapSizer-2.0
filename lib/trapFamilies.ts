@@ -4,22 +4,22 @@
 /**
  * Traps that are never offered (table or chart). A trap is excluded when
  * its Body Material includes one of `bodyMaterials`, or its name matches
- * one of `namePatterns`.
+ * one of `namePatterns`. Empty: this installation includes every trap.
+ * To exclude again, move entries from the commented lists below.
  */
 export const EXCLUSIONS = {
-  // Cast iron covers FTB, FT-15 … FT-200 and FTI.
-  bodyMaterials: ["Cast Iron"],
+  bodyMaterials: [] as string[], // e.g. "Cast Iron" (FTB, FT-15 … FT-200, FTI)
   namePatterns: [
-    /\bIBV-/, // IBV inverted buckets
-    /\bFTC62\b/,
-    /\bFTS62\b/,
-    /\bFTC80\b/,
-    /\bFTC23\b/,
-    /\bFTS23\b/,
-    /\bFTS150\b/,
-    /\bFTS300\b/,
-    /\bFTS14\b/,
-    /\bFT46\b/,
+    // /\bIBV-/, // IBV inverted buckets
+    // /\bFTC62\b/,
+    // /\bFTS62\b/,
+    // /\bFTC80\b/,
+    // /\bFTC23\b/,
+    // /\bFTS23\b/,
+    // /\bFTS150\b/,
+    // /\bFTS300\b/,
+    // /\bFTS14\b/,
+    // /\bFT46\b/,
   ] as RegExp[],
 };
 
@@ -39,6 +39,13 @@ const FAMILY_OVERRIDES: [RegExp, string][] = [
   [/^(3\/4|1|1\.5|2)" FT450-/, "FT450 ¾″–2″"],
   [/^SMC32\b/, "SMC32 / SMC32Y"],
   [/^BPC32\b/, "BPC32 / BPC32Y"],
+  // Cast iron F&T series: pressure classes and sizes of one series form one family.
+  [/^FTB-/, "FTB"],
+  [/^FT-\d/, "FT-15 – FT-200"],
+  [/^FTI-/, "FTI"],
+  [/\bIBV-/, "IBV"],
+  [/\bFT46-/, "FT46"],
+  [/\bFTS14-/, "FTS14"],
 ];
 
 /**

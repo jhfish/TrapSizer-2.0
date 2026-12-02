@@ -16,17 +16,13 @@ The system reads capacity data from `snaptool-v1.8.xlsx`:
 ### 2. Interpolation
 When you enter a pressure value that's not in the Excel data:
 - The system finds the two nearest pressure points
-- Interpolates **log-log** between them (`lib/interpolation.ts`), which is exact
-  for the power-law shape of orifice capacity curves. The same function feeds the
-  results table and the selection chart, so they always agree.
-- Never extrapolates: outside a trap's table range the trap is treated as not
-  rated for that pressure.
-- Applies a 10% conservative adjustment (`CONSERVATIVE_PERCENTAGE` in `lib/trapData.ts`)
+- Performs linear interpolation to calculate capacity
+- Applies a 5% conservative adjustment (same as original Gradio app)
 
 ### 3. Filtering
 When both pressure AND capacity are entered:
 - System calculates interpolated capacity for each trap
-- Applies 10% conservative margin: `adjustedCapacity = interpolatedCapacity × 0.90`
+- Applies 5% conservative margin: `adjustedCapacity = interpolatedCapacity × 0.95`
 - Only shows traps where: `adjustedCapacity ≥ requiredCapacity`
 
 ## Testing the Feature
@@ -64,39 +60,26 @@ When both pressure AND capacity are entered:
 **interpolate()**
 ```typescript
 // Given a pressure value and capacity curve, calculates capacity
-// Uses log-log interpolation between two nearest points
+// Uses linear interpolation between two nearest points
 ```
 
 **Main Logic**
 ```typescript
 // For each trap:
 // 1. Calculate interpolated capacity at user's pressure
-// 2. Apply 10% conservative adjustment
+// 2. Apply 5% conservative adjustment
 // 3. Filter out traps that don't meet capacity requirement
 // 4. Display interpolated capacity in results
 ```
 
 ## Conservative Percentage
 
-The system applies a **10% conservative margin** (defined as `CONSERVATIVE_PERCENTAGE = 10` in `lib/trapData.ts`):
+The system applies a **5% conservative margin** (defined as `CONSERVATIVE_PERCENTAGE = 5`):
 
 ```
-Adjusted Capacity = Interpolated Capacity × (100 - 10) / 100
-                  = Interpolated Capacity × 0.90
+Adjusted Capacity = Interpolated Capacity × (100 - 5) / 100
+                  = Interpolated Capacity × 0.95
 ```
-
-Equivalently, the required capacity is load ÷ 0.90 (load × 1.11). The selection
-chart plots that point as the red dot.
-
-## Exclusions and selection chart
-
-`lib/trapFamilies.ts` holds the exclusion list (cast iron bodies, IBV, FTC/FTS
-models, FT46), applied to both the table and the chart, and the rules that group
-traps into model families for the chart. The chart (`components/SelectionChart.tsx`)
-draws one capacity range per family: the upper edge is the highest member capacity
-rated at each pressure (stepping down where an orifice drops out), and the lower
-edge is the lowest member capacity, but at least upper ÷ 1.6 so a single trap stays
-visible. A family is highlighted when the required capacity falls inside its range.
 
 This ensures a safety margin when selecting traps, matching the original Gradio implementation.
 
@@ -140,8 +123,8 @@ The capacity shown is the interpolated value at your specified pressure.
 | Feature | Original Gradio | New Next.js | Status |
 |---------|----------------|-------------|---------|
 | Excel reading | pandas | xlsx | ✅ |
-| Interpolation | scipy.interpolate | Log-log (shared lib) | changed |
-| Conservative % | 5% | 10% | changed |
+| Interpolation | scipy.interpolate | Custom linear | ✅ |
+| Conservative % | 5% | 5% | ✅ |
 | Auto-update | Yes | Yes | ✅ |
 | Capacity filtering | Yes | Yes | ✅ |
 
@@ -187,7 +170,7 @@ Possible improvements:
 
 ## Notes
 
-- The 10% conservative percentage is hardcoded in `lib/trapData.ts` but can be easily changed
-- Interpolation is log-log between table points (`lib/interpolation.ts`)
+- The 5% conservative percentage is hardcoded but can be easily changed
+- Interpolation uses simple linear method (matches original functionality)
 - Excel file structure must match expected format (row 3 = headers, row 4+ = data)
 - All capacity values in lbs/hr at differential pressure

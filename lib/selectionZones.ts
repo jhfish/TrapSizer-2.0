@@ -27,8 +27,8 @@ export interface Family {
 }
 
 /**
- * A single member (or a tight spread of members) is drawn down to at least
- * curve ÷ BAND_RATIO, so the zone stays visible.
+ * A single-member family has no spread between members, so its zone is drawn
+ * as a band from the curve down to curve ÷ BAND_RATIO, so it stays visible.
  */
 export const BAND_RATIO = 1.6;
 
@@ -43,7 +43,7 @@ export function edgesAt(members: ZoneTrap[], p: number): { lower: number; upper:
     if (c < lowest) lowest = c;
   }
   if (upper === -Infinity) return null;
-  return { upper, lower: Math.min(lowest, upper / BAND_RATIO) };
+  return { upper, lower: members.length === 1 ? upper / BAND_RATIO : lowest };
 }
 
 export function familyCovers(f: Family, p: number, load: number): boolean {
