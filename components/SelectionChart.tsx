@@ -649,7 +649,7 @@ function Tooltip({
   const others = families.slice(1);
   const w = Math.min(280, width - 16);
   const left = x + 14 + w > width ? Math.max(8, x - 14 - w) : x + 14;
-  const models = f.members.map((m) => shortName(m.name));
+  const models = Array.from(new Set(f.members.map((m) => shortName(m.name))));
   return (
     <div
       className="absolute z-10 pointer-events-none rounded-md border border-gray-300 bg-white/95 text-gray-900 shadow-lg p-2.5 text-xs leading-snug"
