@@ -25,6 +25,7 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unitSystem, setUnitSystem] = useState<UnitSystem>('imperial');
+  const [view, setView] = useState<'chart' | 'table'>('chart');
 
   // Auto-fetch when inputs change
   useEffect(() => {
@@ -123,22 +124,49 @@ export default function Home() {
           onUnitToggle={handleUnitToggle}
         />
         <div className="flex-1 flex flex-col min-w-0">
-          <div className="px-2 pt-3 sm:px-8 sm:pt-8">
+          <div className="px-2 pt-3 sm:px-8 sm:pt-8 flex items-center gap-3">
+            <div
+              role="tablist"
+              aria-label="Results view"
+              className="inline-flex rounded-md bg-gray-800 p-1 shadow"
+            >
+              {([
+                ['chart', 'Chart'],
+                ['table', `Table (${results.length})`],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={view === key}
+                  onClick={() => setView(key)}
+                  className={`px-4 py-1.5 rounded text-sm font-semibold transition-colors ${
+                    view === key ? 'bg-white text-[#002855]' : 'text-gray-300 hover:text-white'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {view === 'chart' ? (
+          <div className="px-2 pt-3 pb-3 sm:px-8 sm:pt-4 sm:pb-8">
             <SelectionChart
               traps={chartTraps}
-              resultNames={results.map((r) => r["Steam Trap"])}
               pressure={pressure}
               load={capacity}
               marginFactor={marginFactor}
               unitSystem={unitSystem}
             />
           </div>
+          ) : (
           <ResultsTable
             results={results}
             loading={loading}
             error={error}
             unitSystem={unitSystem}
           />
+          )}
         </div>
       </main>
     </div>

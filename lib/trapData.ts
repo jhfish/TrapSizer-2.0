@@ -104,7 +104,6 @@ export interface ChartTrap {
   name: string;
   family: string;
   type: string;
-  universal: boolean;
   maxPressure: number;
   tiSheet: string;
   curve: CurvePoint[];
@@ -141,7 +140,6 @@ export function selectTraps(c: Criteria): Selection {
       name: trapName,
       family: familyOf(trapName),
       type: String(trap["Type"] || "").trim(),
-      universal: trap["Universal Trap"] === "Y",
       maxPressure: Number(trap["Max Differential Operating Pressure (psig)"]),
       tiSheet: trap["TI Sheet"] || "",
       curve,

@@ -12,8 +12,6 @@ export interface ChartTrapData extends ZoneTrap {
 
 interface SelectionChartProps {
   traps: ChartTrapData[];
-  /** Names of the traps listed in the results table. */
-  resultNames: string[];
   pressure: number; // psi
   load: number; // lb/hr
   marginFactor: number;
@@ -77,7 +75,6 @@ function logTicks(d0: number, d1: number, pxPerDecade: number, narrow: boolean):
 
 export default function SelectionChart({
   traps,
-  resultNames,
   pressure,
   load,
   marginFactor,
@@ -127,21 +124,11 @@ export default function SelectionChart({
     [families, hasPoint, pressure, required]
   );
 
-  // Families with a trap in the results table (meets the load after margin).
-  const meeting = useMemo(() => {
-    const names = new Set(resultNames);
-    return new Set(traps.filter((t) => names.has(t.name)).map((t) => t.family));
-  }, [traps, resultNames]);
-  const oversized = families.filter((f) => hasPoint && meeting.has(f.name) && !covering.has(f.name));
-
-  // Draw order: dimmed below highlighted, non-universal below universal, big below small.
+  // Draw order: dimmed below highlighted, big below small.
   const ordered = useMemo(
     () =>
       [...families].sort(
-        (a, b) =>
-          Number(covering.has(a.name)) - Number(covering.has(b.name)) ||
-          Number(a.universal) - Number(b.universal) ||
-          b.area - a.area
+        (a, b) => Number(covering.has(a.name)) - Number(covering.has(b.name)) || b.area - a.area
       ),
     [families, covering]
   );
@@ -199,9 +186,7 @@ export default function SelectionChart({
       placed.every((o) => b.x1 < o.x0 - 2 || b.x0 > o.x1 + 2 || b.y1 < o.y0 - 2 || b.y0 > o.y1 + 2);
     const queue = [...families].sort(
       (a, b) =>
-        Number(covering.has(b.name)) - Number(covering.has(a.name)) ||
-        Number(b.universal) - Number(a.universal) ||
-        a.area - b.area
+        Number(covering.has(b.name)) - Number(covering.has(a.name)) || a.area - b.area
     );
     for (const f of queue) {
       const x0 = Math.max(MARGIN.left, fx(f.pMin));
@@ -214,7 +199,8 @@ export default function SelectionChart({
         const e = edgesAt(f.members, invX(x));
         if (!e) continue;
         const yU = Math.max(top, fy(e.upper));
-        const yL = Math.min(bottom, fy(e.lower));
+        // Bands run down to the chart floor; keep labels near the band's top edge.
+        const yL = Math.min(bottom, fy(e.lower), yU + 60);
         if (yL > yU) cols.push({ x, yU, yL, t: yL - yU });
       }
       const byThickness = [...cols].sort((a, b) => b.t - a.t);
@@ -303,7 +289,7 @@ export default function SelectionChart({
             width={width}
             height={height}
             role="img"
-            aria-label={`Log-log chart of trap capacity ranges. ${covering.size} families cover the design point.`}
+            aria-label={`Log-log chart of trap capacity ranges. ${covering.size} families meet the design point.`}
             onPointerMove={onPointer}
             onPointerDown={onPointer}
             onPointerLeave={() => setHover(null)}
@@ -313,22 +299,6 @@ export default function SelectionChart({
               <clipPath id={`${uid}-plot`}>
                 <rect x={MARGIN.left} y={MARGIN.top} width={iw} height={ih} />
               </clipPath>
-              {families.map((f, i) => {
-                const col = colorOf.get(f.name)!;
-                return (
-                  <pattern
-                    key={f.name}
-                    id={`${uid}-h${i}`}
-                    patternUnits="userSpaceOnUse"
-                    width="7"
-                    height="7"
-                    patternTransform="rotate(45)"
-                  >
-                    <rect width="7" height="7" fill={col} fillOpacity="0.28" />
-                    <line x1="0" y1="0" x2="0" y2="7" stroke={col} strokeWidth="2.4" />
-                  </pattern>
-                );
-              })}
             </defs>
 
             {/* Grid */}
@@ -359,7 +329,6 @@ export default function SelectionChart({
             {/* Zones */}
             <g clipPath={`url(#${uid}-plot)`}>
               {ordered.map((f) => {
-                const i = families.indexOf(f);
                 const lit = !hasPoint || covering.has(f.name);
                 const isHover = hovered[0]?.name === f.name;
                 return (
@@ -368,10 +337,10 @@ export default function SelectionChart({
                       <path
                         key={k}
                         d={pathOf(poly)}
-                        fill={f.universal ? colorOf.get(f.name) : `url(#${uid}-h${i})`}
-                        fillOpacity={f.universal ? 0.92 : 1}
-                        stroke="#fff"
-                        strokeWidth={1.6}
+                        fill={colorOf.get(f.name)}
+                        fillOpacity={0.45}
+                        stroke={colorOf.get(f.name)}
+                        strokeWidth={1.2}
                         strokeLinejoin="round"
                       />
                     ))}
@@ -516,16 +485,6 @@ export default function SelectionChart({
               <span className="ml-1.5">{s.label}</span>
             </span>
           ))}
-        <span className="inline-flex items-center">
-          <span className="inline-block w-3 h-3 bg-[#6fa8e8] mr-1" /> Universal (solid)
-        </span>
-        <span className="inline-flex items-center">
-          <span
-            className="inline-block w-3 h-3 mr-1 border border-black/10"
-            style={{ background: "repeating-linear-gradient(45deg,#6fa8e8 0 2px,#e2edfa 2px 5px)" }}
-          />
-          Non-universal (hatched)
-        </span>
       </div>
 
       {/* Families at the design point */}
@@ -535,33 +494,26 @@ export default function SelectionChart({
         ) : (
           <>
             {!dotVisible && <p className="text-red-600">The design point is outside the chart range.</p>}
-            <div>
-              <span className="font-semibold">Ranges covering the design point: </span>
-              {covering.size === 0 ? (
-                <span className="text-gray-600">none</span>
-              ) : (
-                ordered
-                  .filter((f) => covering.has(f.name))
-                  .reverse()
-                  .map((f) => (
+            {(
+              [
+                ["Meet the process criteria", ordered.filter((f) => covering.has(f.name)).reverse(), ""],
+                ["Do not meet", ordered.filter((f) => !covering.has(f.name)).reverse(), "text-gray-500"],
+              ] as const
+            ).map(([title, list, cls]) => (
+              <div key={title} className={cls}>
+                <span className="font-semibold">{title}: </span>
+                {list.length === 0 ? (
+                  <span className="text-gray-600">none</span>
+                ) : (
+                  list.map((f) => (
                     <span key={f.name} className="inline-flex items-center mr-3 whitespace-nowrap">
                       {swatch(f)}
                       {f.name}
                     </span>
                   ))
-              )}
-            </div>
-            {oversized.length > 0 && (
-              <div className="text-gray-700">
-                <span className="font-semibold">Also meet the load but sit above it (oversized): </span>
-                {oversized.map((f) => (
-                  <span key={f.name} className="inline-flex items-center mr-3 whitespace-nowrap">
-                    {swatch(f)}
-                    {f.name}
-                  </span>
-                ))}
+                )}
               </div>
-            )}
+            ))}
           </>
         )}
         {marginFactor !== 1 && (
@@ -660,13 +612,13 @@ function Tooltip({
         {f.name}
       </div>
       <div className="text-gray-600 mb-1">
-        {styleOf(f.type).label} · {f.universal ? "Universal" : "Non-universal"}
+        {styleOf(f.type).label}
       </div>
       <div>
         <span className="font-semibold">Pressure range:</span> {formatValue(f.pMin * kx)}–{formatValue(f.pMax * kx)} {pUnit}
       </div>
       <div>
-        <span className="font-semibold">Capacity range:</span> {formatValue(f.cMin * ky)}–{formatValue(f.cMax * ky)} {cUnit}
+        <span className="font-semibold">Max capacity:</span> {formatValue(f.cMin * ky)}–{formatValue(f.cMax * ky)} {cUnit}
       </div>
       <div className="mt-1">
         <span className="font-semibold">Models ({models.length}):</span>{" "}
