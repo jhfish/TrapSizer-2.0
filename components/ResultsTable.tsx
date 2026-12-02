@@ -66,6 +66,9 @@ export default function ResultsTable({ results, loading, error, unitSystem }: Re
     });
     return convertedSizes.join(', ');
   };
+  // Without a design point there is no capacity to show, so drop the column.
+  const showCapacity = results.some((r) => !isNaN(parseFloat(r['Estimated Capacity (lbs/hr @ DP)'])));
+
   if (loading) {
     return (
       <div className="flex-1 p-2 sm:p-8 overflow-auto">
@@ -86,7 +89,7 @@ export default function ResultsTable({ results, loading, error, unitSystem }: Re
     return (
       <div className="flex-1 p-2 sm:p-8 overflow-auto">
         <p className="text-red-400 italic text-center text-lg">
-          No traps meet the current process conditions.
+          No traps match the current selections.
         </p>
       </div>
     );
@@ -99,9 +102,11 @@ export default function ResultsTable({ results, loading, error, unitSystem }: Re
           <thead>
             <tr className="bg-gray-200">
               <th className="border border-gray-400 px-4 py-2 text-left">Steam Trap</th>
-              <th className="border border-gray-400 px-4 py-2 text-left">
-                Estimated Capacity ({isMetric ? 'kg/hr @ DP' : 'lbs/hr @ DP'})
-              </th>
+              {showCapacity && (
+                <th className="border border-gray-400 px-4 py-2 text-left">
+                  Estimated Capacity ({isMetric ? 'kg/hr @ DP' : 'lbs/hr @ DP'})
+                </th>
+              )}
               <th className="border border-gray-400 px-4 py-2 text-left">Available Sizes</th>
               <th className="border border-gray-400 px-4 py-2 text-left">Available Materials</th>
               <th className="border border-gray-400 px-4 py-2 text-left">Available Connection Types</th>
@@ -122,9 +127,11 @@ export default function ResultsTable({ results, loading, error, unitSystem }: Re
             {results.map((trap, index) => (
               <tr key={index} className="hover:bg-gray-100">
                 <td className="border border-gray-400 px-4 py-2">{trap['Steam Trap']}</td>
-                <td className="border border-gray-400 px-4 py-2">
-                  {convertCapacityDisplay(trap['Estimated Capacity (lbs/hr @ DP)'])}
-                </td>
+                {showCapacity && (
+                  <td className="border border-gray-400 px-4 py-2">
+                    {convertCapacityDisplay(trap['Estimated Capacity (lbs/hr @ DP)'])}
+                  </td>
+                )}
                 <td className="border border-gray-400 px-4 py-2">
                   {convertSizeDisplay(trap['Available Sizes'])}
                 </td>

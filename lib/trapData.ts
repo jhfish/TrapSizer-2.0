@@ -4,7 +4,7 @@ import fs from "fs";
 import path from "path";
 import { parse } from "csv-parse/sync";
 import * as XLSX from "xlsx";
-import { CurvePoint, interpolateCapacity } from "./interpolation";
+import { CurvePoint, clipCurve, interpolateCapacity } from "./interpolation";
 import { familyOf, isExcluded } from "./trapFamilies";
 
 export interface TrapRecord {
@@ -134,7 +134,10 @@ export function selectTraps(c: Criteria): Selection {
   for (const trap of binaryData) {
     if (!passesStaticFilters(trap, c)) continue;
     const trapName = trap["Trap Name"];
-    const curve = capacityData?.get(trapName) ?? [];
+    const curve = clipCurve(
+      capacityData?.get(trapName) ?? [],
+      Number(trap["Max Differential Operating Pressure (psig)"])
+    );
 
     chartTraps.push({
       name: trapName,

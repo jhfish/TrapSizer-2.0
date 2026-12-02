@@ -21,6 +21,8 @@ interface InputPanelProps {
   setSelectedFilters: (value: string[]) => void;
   unitSystem: UnitSystem;
   onUnitToggle: () => void;
+  useConditions: boolean;
+  setUseConditions: (value: boolean) => void;
 }
 
 const TYPE_OPTIONS = ["Float & Thermostatic", "Thermodynamic", "Thermostatic", "Inverted Bucket", "Bimetallic"];
@@ -48,6 +50,8 @@ export default function InputPanel({
   setSelectedFilters,
   unitSystem,
   onUnitToggle,
+  useConditions,
+  setUseConditions,
 }: InputPanelProps) {
   const isMetric = unitSystem === 'metric';
   const pressureUnit = getPressureUnit(isMetric);
@@ -100,6 +104,22 @@ export default function InputPanel({
       </div>
 
       <div className="space-y-6">
+        <label className="flex items-start gap-2 cursor-pointer rounded border border-gray-600 bg-gray-700/50 p-2">
+          <input
+            type="checkbox"
+            checked={useConditions}
+            onChange={(e) => setUseConditions(e.target.checked)}
+            className="mt-0.5"
+          />
+          <span className="text-sm">
+            <span className="font-semibold">Use process design conditions</span>
+            <span className="block text-xs text-gray-400">
+              Untick to list traps by type, size, material and the other filters only.
+            </span>
+          </span>
+        </label>
+
+        <fieldset disabled={!useConditions} className={`space-y-6 ${useConditions ? '' : 'opacity-40'}`}>
         <div>
           <label className="block text-sm font-medium mb-2">
             Normal Operating Differential Pressure ({pressureUnit})
@@ -154,6 +174,7 @@ export default function InputPanel({
             step={isMetric ? "0.1" : "1"}
           />
         </div>
+        </fieldset>
 
         <div>
           <label className="block text-sm font-medium mb-2">Trap Type</label>

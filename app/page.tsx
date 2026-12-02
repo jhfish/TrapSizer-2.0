@@ -26,14 +26,20 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [unitSystem, setUnitSystem] = useState<UnitSystem>('imperial');
   const [view, setView] = useState<'chart' | 'table'>('chart');
+  // When off, pressure, load and max ΔP are ignored (their values are kept
+  // for when it's turned back on) and traps are listed by the other filters.
+  const [useConditions, setUseConditions] = useState(true);
+  const effPressure = useConditions ? pressure : 0;
+  const effCapacity = useConditions ? capacity : 0;
+  const effMaxPressure = useConditions ? maxPressure : 0;
 
   // Auto-fetch when inputs change
   useEffect(() => {
     fetchResults();
   }, [
-    pressure,
-    capacity,
-    maxPressure,
+    effPressure,
+    effCapacity,
+    effMaxPressure,
     selectedTypes,
     selectedSizes,
     selectedMaterials,
@@ -54,6 +60,7 @@ export default function Home() {
     setSelectedMaterials([]);
     setSelectedConnectionTypes([]);
     setSelectedFilters([]);
+    setUseConditions(true);
     setUnitSystem('imperial');
   };
 
@@ -69,9 +76,9 @@ export default function Home() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          pressure,
-          capacity,
-          maxPressure,
+          pressure: effPressure,
+          capacity: effCapacity,
+          maxPressure: effMaxPressure,
           types: selectedTypes,
           sizes: selectedSizes,
           materials: selectedMaterials,
@@ -122,6 +129,8 @@ export default function Home() {
           setSelectedFilters={setSelectedFilters}
           unitSystem={unitSystem}
           onUnitToggle={handleUnitToggle}
+          useConditions={useConditions}
+          setUseConditions={setUseConditions}
         />
         <div className="flex-1 flex flex-col min-w-0">
           <div className="px-2 pt-3 sm:px-8 sm:pt-8 flex items-center gap-3">
@@ -153,8 +162,8 @@ export default function Home() {
           <div className="px-2 pt-3 pb-3 sm:px-8 sm:pt-4 sm:pb-8">
             <SelectionChart
               traps={chartTraps}
-              pressure={pressure}
-              load={capacity}
+              pressure={effPressure}
+              load={effCapacity}
               marginFactor={marginFactor}
               unitSystem={unitSystem}
             />

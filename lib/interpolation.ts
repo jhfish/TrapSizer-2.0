@@ -9,6 +9,20 @@ export type CurvePoint = [pressure: number, capacity: number];
  * null outside the curve's pressure range, which is the range the trap is
  * rated for.
  */
+/**
+ * The curve cut off at the trap's rated max differential pressure: points
+ * above it are dropped and an end point is interpolated at the rating, so a
+ * trap is never offered (table or chart) beyond what it is rated for, even
+ * where the capacity table runs further.
+ */
+export function clipCurve(curve: CurvePoint[], maxP: number): CurvePoint[] {
+  if (!(maxP > 0) || curve.length === 0 || curve[curve.length - 1][0] <= maxP) return curve;
+  const kept = curve.filter(([p]) => p <= maxP);
+  const atMax = interpolateCapacity(maxP, curve);
+  if (atMax != null && (kept.length === 0 || kept[kept.length - 1][0] < maxP)) kept.push([maxP, atMax]);
+  return kept;
+}
+
 export function interpolateCapacity(p: number, curve: CurvePoint[]): number | null {
   if (curve.length < 2 || !(p >= curve[0][0]) || p > curve[curve.length - 1][0]) return null;
   for (let i = 0; i < curve.length; i++) {

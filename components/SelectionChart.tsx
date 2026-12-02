@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { CONVERSIONS, UnitSystem, getCapacityUnit } from "@/lib/unitConversions";
 import { Family, ZoneTrap, buildFamilies, edgesAt, familyCovers } from "@/lib/selectionZones";
+import { CurvePoint, interpolateCapacity } from "@/lib/interpolation";
 import { TRAP_IMAGES } from "@/lib/trapImages";
 
 export interface ChartTrapData extends ZoneTrap {
@@ -150,6 +151,23 @@ export default function SelectionChart({
   const xTicks = logTicks(X_DOMAIN[0] * kx, X_DOMAIN[1] * kx, iw / (lx1 - lx0), narrow);
   const yTicks = logTicks(Y_DOMAIN[0] * ky, Y_DOMAIN[1] * ky, ih / (ly1 - ly0), narrow);
 
+  // A sub-model's capacity curve as a line. Capacities interpolate linearly
+  // between table points, which bends on log axes, so each segment is sampled.
+  const curvePath = (curve: CurvePoint[]) => {
+    const pts: string[] = [];
+    curve.forEach(([p, c], i) => {
+      if (i > 0) {
+        const [p0] = curve[i - 1];
+        for (let k = 1; k < 8; k++) {
+          const pk = p0 + ((p - p0) * k) / 8;
+          const ck = interpolateCapacity(pk, curve);
+          if (ck && ck > 0) pts.push(`L${fx(pk).toFixed(1)},${fy(ck).toFixed(1)}`);
+        }
+      }
+      if (c > 0) pts.push(`${pts.length ? "L" : "M"}${fx(p).toFixed(1)},${fy(c).toFixed(1)}`);
+    });
+    return pts.join("");
+  };
   const pathOf = (poly: [number, number][]) =>
     poly.map(([p, c], i) => `${i ? "L" : "M"}${fx(p).toFixed(1)},${fy(c).toFixed(1)}`).join("") + "Z";
 
@@ -251,6 +269,20 @@ export default function SelectionChart({
       return e != null && hover.c >= e.lower && hover.c <= e.upper;
     });
   }, [hover, ordered]);
+
+  // Sub-models of the hovered family, one line per distinct curve (the IBV
+  // body-material rows share curves).
+  const hoverCurves = useMemo(() => {
+    const f = hovered[0];
+    if (!f) return [];
+    const seen = new Set<string>();
+    return f.members.filter((m) => {
+      const k = JSON.stringify(m.curve);
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }, [hovered]);
 
   const onPointer = (e: React.PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -358,6 +390,18 @@ export default function SelectionChart({
                   </g>
                 );
               })}
+              {hoverCurves.map((m) => (
+                <path
+                  key={`c${m.name}`}
+                  d={curvePath(m.curve)}
+                  fill="none"
+                  stroke="#111827"
+                  strokeWidth={1}
+                  strokeDasharray="3 2"
+                  strokeOpacity={0.85}
+                  pointerEvents="none"
+                />
+              ))}
               {ordered.map((f) => {
                 const l = labels.get(f.name);
                 if (!l) return null;
@@ -464,6 +508,7 @@ export default function SelectionChart({
             y={hover.y}
             width={width}
             families={hovered}
+            p={hover.p}
             color={(f) => colorOf.get(f.name)!}
             kx={kx}
             ky={ky}
@@ -490,7 +535,10 @@ export default function SelectionChart({
       {/* Families at the design point */}
       <div className="mt-3 text-sm space-y-1.5">
         {!hasPoint ? (
-          <p className="text-gray-600">Enter a differential pressure and a required capacity to place the design point.</p>
+          <p className="text-gray-600">
+            No design point set: every trap that matches the other filters is shown. Enter a differential pressure
+            and a required capacity to check them against a load.
+          </p>
         ) : (
           <>
             {!dotVisible && <p className="text-red-600">The design point is outside the chart range.</p>}
@@ -516,7 +564,7 @@ export default function SelectionChart({
             ))}
           </>
         )}
-        {marginFactor !== 1 && (
+        {hasPoint && marginFactor !== 1 && (
           <p className="text-xs text-gray-700">
             <span className="font-semibold">{safetyPct}% safety factor included:</span> each trap&apos;s rated
             capacity is reduced by {safetyPct}% (× {safetyFactor}) before it is compared with the load, so the red
@@ -581,6 +629,7 @@ function Tooltip({
   y,
   width,
   families,
+  p,
   color,
   kx,
   ky,
@@ -591,6 +640,7 @@ function Tooltip({
   y: number;
   width: number;
   families: Family[];
+  p: number;
   color: (f: Family) => string;
   kx: number;
   ky: number;
@@ -601,6 +651,13 @@ function Tooltip({
   const others = families.slice(1);
   const w = Math.min(280, width - 16);
   const left = x + 14 + w > width ? Math.max(8, x - 14 - w) : x + 14;
+  // Each sub-model's capacity at the pointer's pressure, largest first.
+  const atP = new Map<string, number>();
+  for (const m of f.members) {
+    const c = interpolateCapacity(p, m.curve);
+    if (c != null) atP.set(shortName(m.name), Math.max(c, atP.get(shortName(m.name)) ?? 0));
+  }
+  const rated = Array.from(atP.entries()).sort((a, b) => b[1] - a[1]);
   const models = Array.from(new Set(f.members.map((m) => shortName(m.name))));
   return (
     <div
@@ -621,8 +678,18 @@ function Tooltip({
         <span className="font-semibold">Max capacity:</span> {formatValue(f.cMin * ky)}–{formatValue(f.cMax * ky)} {cUnit}
       </div>
       <div className="mt-1">
-        <span className="font-semibold">Models ({models.length}):</span>{" "}
-        {models.length > 8 ? `${models.slice(0, 8).join(", ")} … +${models.length - 8} more` : models.join(", ")}
+        <span className="font-semibold">
+          Sub-models rated at {formatValue(p * kx)} {pUnit} ({rated.length} of {models.length}):
+        </span>
+        <ul className="mt-0.5">
+          {rated.slice(0, 8).map(([n, c]) => (
+            <li key={n} className="flex justify-between gap-2">
+              <span>{n}</span>
+              <span className="tabular-nums">{formatValue(c * ky)} {cUnit}</span>
+            </li>
+          ))}
+        </ul>
+        {rated.length > 8 && <div className="text-gray-600">… +{rated.length - 8} more</div>}
       </div>
       {others.length > 0 && (
         <div className="mt-1 text-gray-600">Also here: {others.map((o) => o.name).join(", ")}</div>
